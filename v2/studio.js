@@ -41,24 +41,7 @@ function downloadFile(blob,name){
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function saveDraft(){downloadFile(new Blob([JSON.stringify(state)],{type:'application/json'}),'bento-draft.json')}
-function validateDraft(s){
-  const check=ok=>{if(!ok)throw Error('Invalid draft')}
-  check(Object.hasOwn(themes,s.theme)&&typeof s.theme==='string'&&['Arial','Verdana','Georgia','Courier New',undefined].includes(s.font))
-  check([s.radius,s.gap].every(n=>/^\d{1,2}$/.test(n)&&['number','string'].includes(typeof n)))
-  check(Array.isArray(s.blocks))
-  const blocks=s.blocks.map(b=>{
-    const out={}
-    for(const key of ['type','title','bio','email','word','tools','url','image','status','size','brand']){
-      if(b[key]!==undefined){check(typeof b[key]==='string');out[key]=b[key]}
-    }
-    check(Object.hasOwn(types,out.type)&&typeof out.title==='string')
-    check([undefined,'wide','small','full'].includes(out.size)&&[undefined,'github','linkedin'].includes(out.brand))
-    check(!out.image||['map.svg','avatar.webp','sound.webp','hills.webp','coast.webp','knot.webp'].includes(out.image)||/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(out.image))
-    check(out.type!=='tools'||typeof out.tools==='string')
-    return out
-  })
-  return {blocks,theme:s.theme,radius:s.radius,gap:s.gap,font:s.font||'Arial'}
-}
+function validateDraft(s){return BentoDraft.normalizeStudioDraft(s)}
 function openDraft(){
   modal('Import draft','<p>Choose a Studio draft or Classic portfolio.json to replace the current grid. You can undo this change.</p><input id="draft" type="file" required accept=".json"><small role="alert"></small>',async()=>{
     try{const input=JSON.parse(await $('#draft').files[0].text());const data=validateDraft(input.profile ? fromClassic(input) : input);commit(data);view=false;render()}
@@ -147,6 +130,7 @@ $('#share').onclick=async()=>{
 
 // Convert a copy. Classic's local draft and layout remain untouched.
 function fromClassic(draft) {
+  draft = BentoDraft.normalizeClassicDraft(draft)
   const p = draft.profile
   if (!p || typeof p.name !== 'string' || !Array.isArray(draft.projects) ||
       !Array.isArray(p.skills)) throw Error('Invalid Classic portfolio')
