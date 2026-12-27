@@ -19,7 +19,7 @@ jobs:
       - run: node --check draft-validation.js && node --check v2/app.js && node --check v2/studio.js
 
   browser-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
