@@ -8,6 +8,18 @@ Studio V2 is the visual block editor for a polished portfolio; Classic V1 is the
 
 ![MIT](https://img.shields.io/badge/license-MIT-7152ed) ![Built with vanilla JavaScript](https://img.shields.io/badge/stack-vanilla%20JS-f7df1e)
 
+## Screenshots
+
+### Studio V2
+
+![Studio V2 portfolio editor with a sample portfolio](docs/screenshots/studio.jpg)
+
+### Classic V1
+
+![Classic V1 portfolio editor with a sample portfolio](docs/screenshots/classic.jpg)
+
+Both screenshots show the built-in example portfolios.
+
 ## Choose your editor
 
 | Editor | Path | Best for |
