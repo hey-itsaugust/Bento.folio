@@ -536,6 +536,7 @@
     <span id="toast-msg">Saved!</span>
   </div>
 
+  <script src="draft-validation.js"></script>
   <script>
     /* =========================================
        STATE, PRESETS & AUDIENCE VERSIONS
@@ -599,7 +600,7 @@
     };
 
     let state = (() => {
-      try { return JSON.parse(localStorage.getItem('bento_folio_v2')) || JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+      try { const cached = JSON.parse(localStorage.getItem('bento_folio_v2')); return cached ? BentoDraft.normalizeClassicDraft(cached) : JSON.parse(JSON.stringify(DEFAULT_STATE)); }
       catch { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
     })();
 
@@ -866,7 +867,7 @@
             status: 'Live',
             metric: r.stargazers_count ? `★ ${r.stargazers_count}` : '',
             year: new Date(r.created_at).getFullYear(),
-            url: r.html_url
+            url: BentoDraft.safeWebURL(r.html_url)
           }));
         }
         saveState(); renderEditor(); renderPortfolio(); toast(`Imported @${user.login}!`);
@@ -910,7 +911,7 @@
           </div>
           <div class="flex items-center justify-between pt-2 border-t-2 border-current/10 text-xs font-bold skim-fade">
             <div class="flex flex-wrap gap-1">${pr.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-black/5 border border-current/20 text-[10px]">${esc(t)}</span>`).join('')}</div>
-            <a href="${escA(pr.url||'#')}" target="_blank" class="underline shrink-0 ml-2">View ↗</a>
+            <a href="${escA(BentoDraft.safeWebURL(pr.url)||'#')}" target="_blank" rel="noopener noreferrer" class="underline shrink-0 ml-2">View ↗</a>
           </div>
         </article>
       `).join('');
@@ -957,7 +958,7 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <a href="mailto:${escA(p.email)}" class="px-4 py-2 rounded-xl text-xs font-extrabold p-badge-1 skim-keep">Get in touch ↗</a>
-                <a href="https://github.com/${escA(p.github)}" target="_blank" class="px-4 py-2 rounded-xl text-xs font-extrabold p-alt-box skim-fade">GitHub</a>
+                <a href="https://github.com/${encodeURIComponent(p.github)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl text-xs font-extrabold p-alt-box skim-fade">GitHub</a>
               </div>
             </div>
             <div class="p-card p-5 flex flex-col justify-between gap-3">
@@ -1239,7 +1240,7 @@
           if (Array.isArray(incoming?.blocks)) return toast('Open Studio V2 to import this draft.');
           if (!incoming?.profile || !Array.isArray(incoming.profile.skills) || !Array.isArray(incoming.projects))
             return toast('Choose a Classic portfolio.json file.');
-          state = incoming;
+          state = BentoDraft.normalizeClassicDraft(incoming);
           renderEditor(); renderPortfolio(); saveState(); toast('Imported JSON!');
         }
         catch { toast('Invalid JSON file.'); }
@@ -1247,11 +1248,14 @@
       r.readAsText(f);
     }
     function downloadStandaloneHTML() {
-      const html = document.getElementById('portfolio-render').innerHTML;
+      // Play modes depend on editor runtime. Always publish the selected static Web layout.
+      const preview = document.createElement('div');
+      renderStandardWeb(preview);
+      const html = preview.innerHTML;
       const css = document.querySelector('style').innerHTML;
       const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${esc(state.profile.name)} — Portfolio</title><meta property="og:title" content="${escA(state.profile.name)} — ${escA(state.profile.role)}"/><meta property="og:description" content="${escA(state.profile.bio)}"/><script src="https://cdn.tailwindcss.com"><\/script><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"><script src="https://unpkg.com/lucide@latest"><\/script><style>${css}</style></head><body style="background:none;padding:0;"><div id="portfolio-render" class="${state.theme} ${state.font} min-h-screen">${html}</div><script>lucide.createIcons();<\/script></body></html>`;
       dl(new Blob([doc],{type:'text/html'}), 'index.html');
-      toast('Exported standalone index.html!');
+      toast('Exported Web portfolio as index.html!');
     }
     function dl(blob, name) {
       const url = URL.createObjectURL(blob);

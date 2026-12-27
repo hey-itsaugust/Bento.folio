@@ -14,14 +14,15 @@ const demo={theme:'Light',radius:26,gap:18,blocks:[
 {type:'tools',title:'My stack',tools:'Figma, Framer, After Effects, Notion, Webflow',size:'wide'}]}
 const themes={Light:['#f6f6f8','#fff','#19191e','#606069','#d2c0ff'],Dark:['#141418','#27272d','#fff','#ccc','#baa6fd'],Mint:['#edf5f1','#fff','#193328','#446357','#a6ebce'],Peach:['#faf2ec','#fff','#341f19','#71584b','#ffbd93']}
 let state=demo,past=[],future=[],view=false,phone=false
-try{state=JSON.parse(localStorage.getItem('bento.studio.v2'))||demo}catch{}
+let invalidStoredDraft=false
+try{const cached=JSON.parse(localStorage.getItem('bento.studio.v2'));if(cached)state=BentoDraft.normalizeStudioDraft(cached)}catch{invalidStoredDraft=true}
 const board=$('#board'),dialog=$('dialog'),form=$('form'),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
 const plane='<svg class="plane" viewBox="0 0 210 140" fill="none" stroke="#231b38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path stroke-dasharray="5 7" d="M-32 108Q20 149 58 104C93 55 20 64 44 101Q65 132 111 83"/><path fill="#fff" stroke-width="3.3" d="M80 58L183 18 151 105 125 79 106 93 108 69Z"/><path fill="#ad92f7" stroke-width="3" d="M108 69L166 32 118 75 106 93Z"/><path d="M118 75l9 6M176 71l10 3m-7-14 14-2M88 39l-5-10m16 5-1-13"/></svg>'
 const svg=s=>'<svg viewBox="0 0 32 32" fill="currentColor">'+s+'</svg>'
 function logo(k){return k==='github'?svg('<path d="M16 1a15 15 0 0 0-5 29c.8.3 1-.3 1-.8v-3c-4.4 1-5-2-5-2-1-2-2-2-2-2-1.5-1 .3-1 1 0 2 0 2 4 6 2q0-1 1-2C6 21 5 16 7 11q-1-3 0-5 2 0 5 2 4-1 8 0 3-2 5-2 1 2 0 5 4 10-6 11 1 1 1 3v4q0 2 2 1A15 15 0 0 0 16 1"/>'):k==='linkedin'?svg('<circle cx="5" cy="5" r="3.4"/><path d="M2 11h6v19H2zM12 11h6v3q2-4 6-4 7 0 7 9v11h-6V19q0-4-3-4-4 0-4 5v10h-6z"/>'):icon('link')}
 function tool(t){return '<b title="'+esc(t)+'">'+({Figma:svg('<path fill="#f54" d="M16 1H11a5 5 0 0 0 0 10h5"/><path fill="#f88" d="M16 1h5a5 5 0 0 1 0 10h-5"/><path fill="#a259ff" d="M16 11H11a5 5 0 0 0 0 10h5"/><circle cx="21" cy="16" r="5" fill="#1af"/><path fill="#0ca" d="M16 21H11a5 5 0 1 0 5 5"/>'),Framer:svg('<path d="M6 1h20v10L16 1M6 1l20 20H16v10L6 21V11h10"/>'),'After Effects':'Ae',Notion:'N',Webflow:'W'}[t]||esc(t.slice(0,2)))+'</b>'}
 function card(b,live){
-let t=esc(b.title),h='<h3>'+t+'</h3>',src=esc(b.image),pic=b.image?'<img class="cover" alt="" src="'+src+'">':'',url=b.url||'',content='',inside=true
+let t=esc(b.title),h='<h3>'+t+'</h3>',src=esc(b.image),pic=b.image?'<img class="cover" alt="" src="'+src+'">':'',url=BentoDraft.safeWebURL(b.url),content='',inside=true
 switch(b.type){
 case 'profile':content='<section>'+(b.image?'<img class="avatar" alt="" src="'+src+'">':'')+(b.status?'<span class="status">'+esc(b.status)+'</span>':'')+'</section>'+h+'<p>'+esc(b.bio)+'</p>';break
 case 'mail':url='mailto:'+b.email;content=plane+h+'<p>'+esc(b.email)+'</p>';break
@@ -54,9 +55,10 @@ el.ondragstart=e=>e.dataTransfer.setData('text/plain',i)
 el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over')
 el.ondrop=e=>{e.preventDefault();el.classList.remove('over');let n=Number(e.dataTransfer.getData('text/plain'));if(state.blocks[n]&&i!==n)move(n,i)}
 })
+if(invalidStoredDraft){$('footer').textContent='Stored draft could not be read. A new edit will replace it.';return}
 try{localStorage.setItem('bento.studio.v2',JSON.stringify(state))}catch{$('footer').textContent='Browser storage full or unavailable. Export before closing.'}
 }
-function commit(changes){past.push(state);future=[];state={...state,...changes};dialog.close();render()}
+function commit(changes){invalidStoredDraft=false;past.push(state);future=[];state={...state,...changes};dialog.close();render()}
 function move(i,j){let blocks=state.blocks.slice();blocks.splice(j,0,...blocks.splice(i,1));commit({blocks})}
 $('#undo').onclick=()=>{future.push(state);state=past.pop();render()}
 $('#redo').onclick=()=>{past.push(state);state=future.pop();render()}
@@ -91,7 +93,7 @@ blocks[i]={...b,...data,image};commit({blocks});board.children[i].scrollIntoView
 })
 if(!type){$('#duplicate').onclick=()=>{blocks.splice(i+1,0,{...b});commit({blocks})};$('#earlier').onclick=()=>move(i,i-1);$('#later').onclick=()=>move(i,i+1);$('#remove').onclick=()=>{blocks.splice(i,1);commit({blocks})}}
 }
-$('#source').onclick=()=>modal('Open source','<p>bento.folio is released under the MIT License. Find both editors, sample assets and setup instructions on GitHub.</p><a href="https://github.com/MyraVargas/Bento.folio" target="_blank" rel="noopener"><button class="primary" style="width:100%" type="button">View on GitHub</button></a>')
+$('#source').onclick=()=>modal('Open source','<p>bento.folio is released under the MIT License. Find both editors, sample assets and setup instructions on GitHub.</p><a href="https://github.com/hey-itsaugust/Bento.folio" target="_blank" rel="noopener"><button class="primary" style="width:100%" type="button">View on GitHub</button></a>')
 async function generate(){
 let css=await (await fetch('style.css')).text(),copy=board.cloneNode(false);copy.className='';copy.innerHTML=state.blocks.map(b=>card(b,true)).join('')
 await Promise.all([...copy.querySelectorAll('img')].map(async img=>{if(img.src.startsWith('data:'))return;let blob=await(await fetch(img.src)).blob();img.src=await new Promise((ok,no)=>{let f=new FileReader;f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)})}))
