@@ -39,3 +39,10 @@ Open [Classic](http://127.0.0.1:8000/) or [Studio](http://127.0.0.1:8000/v2/). N
 [Full guide, privacy and developer notes](docs/GUIDE.md) · [Report an issue](https://github.com/hey-itsaugust/Bento.folio/issues) · [MIT License](LICENSE)
 
 Made with the assistance of AI.
+
+
+## Support August
+
+This tool is free and open source, always. If you enjoy it, you can optionally buy August a flower.
+
+<a href="https://www.buymeacoffee.com/itsaugust"><img src="./support-flower.svg" width="185" height="50" alt="Buy me a flower — support August"></a>

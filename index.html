@@ -265,6 +265,11 @@
       .no-print { display: none !important; }
     }
   </style>
+<style>
+  .august-support { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; padding:4px 0; }
+  .august-support:focus-visible { outline:2px solid #7152ed; outline-offset:3px; border-radius:8px; }
+  @media print { .august-support, .august-support-row { display:none !important; } }
+</style>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 </head>
@@ -351,6 +356,7 @@
       </div>
       <!-- Dock Content -->
       <div id="editor-content" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+      <div class="august-support-row no-print flex justify-center shrink-0 border-t-2 border-[#111] bg-[#fffdf5] py-1.5"><a class="august-support no-print" href="https://www.buymeacoffee.com/itsaugust" target="_blank" rel="noopener noreferrer" title="Optional support for August (opens in a new tab)"><img src="support-flower.svg" alt="Buy me a flower — support August" width="142" height="38" style="display:block;width:142px;max-width:100%;height:auto"></a></div>
     </aside>
 
     <!-- RIGHT: LIVE PREVIEW / SECONDARY VIEWS -->
